@@ -9,18 +9,3 @@ export const setupSteps: { key: keyof SetupStatus; step: 'profile' | 'sessions' 
 ]
 
 export const setupDone = (s: SetupStatus) => setupSteps.filter((step) => s[step.key]).length
-
-/** Nothing set up yet beyond a name: send them to the guided setup. */
-export const isBrandNew = (s: SetupStatus) => !s.published && !s.hasSlug && !s.hasSessionTypes && !s.hasAvailability
-
-// "Skip for now" in the setup wizard: remembered for this browser session so
-// the Overview doesn't send a brand-new practice straight back to setup.
-const SKIP_KEY = 'lumid.setup.skipped'
-
-export function markSetupSkipped(): void {
-  try { sessionStorage.setItem(SKIP_KEY, '1') } catch { /* storage unavailable — router state still carries it */ }
-}
-
-export function setupSkipped(): boolean {
-  try { return sessionStorage.getItem(SKIP_KEY) === '1' } catch { return false }
-}

@@ -8,14 +8,15 @@ import { bookingUrl, bookingUrlLabel } from '../../lib/links'
 import type { AvailabilityRule, PracticeProfile, SessionType, SetupStatus } from '../../types/domain'
 import {
   useAcceptTerms, usePublish, useSaveSessionType, useSaveWeeklyHours, useSessionTypes, useSetupStatus, useUpdateProfile,
-  useAvailability,
+  useAvailability, useProfile,
 } from '../practice/hooks'
 import {
   AGREEMENTS, STEPS, STEP_LABELS, TERMS_VERSION, aboutFromProfile, allAgreed, checkSlug, dayError, initialMaxReached, profileInput, resumeStep, sessionInput,
   sessionsFromServer, stepFor, suggestSlug, validateAbout, validateSession, weekFromRules, weekToRules, type AboutDraft,
   type SessionDraft, type StepId, type Week,
 } from './model'
-import { markSetupSkipped } from '../overview/setup'
+import { useAuth } from '../auth/AuthProvider'
+import { isSetupComplete } from './gate'
 import { StepAgreement } from './StepAgreement'
 import { StepHours } from './StepHours'
 import { StepProfile } from './StepProfile'
@@ -366,6 +367,10 @@ function Frame({ children, step, maxReached = 0, onStep, isDone, savedFlash, fin
   const pos = PROGRESS_STEPS.indexOf(step as FlowStep)
   const tone = finished || !step || step === 'welcome' ? 'lime' : STEP_META[step].tone
   const [peek, setPeek] = useState(false)
+  const auth = useAuth()
+  const { data: profile } = useProfile()
+  // Setup is required: the dashboard opens once it's finished. Until then the only way out is signing out.
+  const canLeave = !!profile && isSetupComplete(profile)
   const canPeek = !!about && !!sessions && (step === 'profile' || step === 'sessions')
   useEffect(() => {
     if (!peek) return
@@ -383,7 +388,9 @@ function Frame({ children, step, maxReached = 0, onStep, isDone, savedFlash, fin
               {savedFlash && <><Check size={13} strokeWidth={2.6} aria-hidden="true" />Saved</>}
             </span>
             {canPeek && <button type="button" className="ob-peek-btn sm:!hidden" onClick={() => setPeek(true)} aria-expanded={peek}><Globe size={13} aria-hidden="true" />Preview</button>}
-            {!finished && <Link to="/app" state={{ skipSetup: true }} onClick={markSetupSkipped} className="ob-skip">Skip for now</Link>}
+            {!finished && (canLeave
+              ? <Link to="/app" className="ob-skip">Back to dashboard</Link>
+              : <button type="button" onClick={() => void auth.signOut()} className="ob-skip">Sign out</button>)}
           </span>
         </div>
         {step && !finished && (

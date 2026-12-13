@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './lib/query'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { RequireAuth } from './features/auth/RequireAuth'
+import { RequireSetup } from './features/onboarding/RequireSetup'
 import { AppShell } from './components/AppShell'
 import { Skeleton } from './components/ui/StateViews'
 
@@ -53,13 +54,15 @@ function PageFallback() {
   )
 }
 
-/** Protected dashboard screen inside the app shell. */
+/** Protected dashboard screen inside the app shell. Opens only after setup is finished. */
 function App_({ children }: { children: ReactNode }) {
   return (
     <RequireAuth>
-      <AppShell>
-        <Suspense fallback={<PageFallback />}>{children}</Suspense>
-      </AppShell>
+      <RequireSetup>
+        <AppShell>
+          <Suspense fallback={<PageFallback />}>{children}</Suspense>
+        </AppShell>
+      </RequireSetup>
     </RequireAuth>
   )
 }

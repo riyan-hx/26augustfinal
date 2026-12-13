@@ -3,6 +3,7 @@ import {
   acceptTerms, archiveSessionType, computeSetup, getProfile, listAvailability, listSessionTypes,
   saveSessionType, saveWeeklyHours, setPublished, updateProfile, getProfileDetails, updateProfileDetails,
 } from './api'
+import type { PracticeProfile } from '../../types/domain'
 
 export const practiceKeys = {
   profile: ['practice', 'profile'] as const,
@@ -37,6 +38,21 @@ export const useUpdateProfile = () => useSaver(updateProfile, practiceKeys.profi
 export const useSaveSessionType = () => useSaver(saveSessionType, practiceKeys.sessionTypes)
 export const useArchiveSessionType = () => useSaver(archiveSessionType, practiceKeys.sessionTypes)
 export const useSaveWeeklyHours = () => useSaver(saveWeeklyHours, practiceKeys.availability)
-export const usePublish = () => useSaver(setPublished, practiceKeys.profile)
-export const useAcceptTerms = () => useSaver(acceptTerms, practiceKeys.profile)
+/** Publish and terms also update the cached profile at once, so the setup gate opens without waiting for a refetch. */
+export function usePublish() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: setPublished,
+    onSuccess: (_r, publish) => qc.setQueryData<PracticeProfile>(practiceKeys.profile, (p) => (p ? { ...p, published: publish } : p)),
+    onSettled: () => qc.invalidateQueries({ queryKey: practiceKeys.profile }),
+  })
+}
+export function useAcceptTerms() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: acceptTerms,
+    onSuccess: () => qc.setQueryData<PracticeProfile>(practiceKeys.profile, (p) => (p ? { ...p, termsAcceptedAt: p.termsAcceptedAt ?? new Date() } : p)),
+    onSettled: () => qc.invalidateQueries({ queryKey: practiceKeys.profile }),
+  })
+}
 export const useSaveProfileDetails = () => useSaver(updateProfileDetails, practiceKeys.details)
