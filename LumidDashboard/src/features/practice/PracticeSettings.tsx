@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Calendar, Check, Globe, Shield, Trash2, Plus, Clock, Sparkles } from '../../lib/icons'
+import { Calendar, Check, Globe, Shield, Trash2, Plus, Clock, Sparkles, MessageCircle } from '../../lib/icons'
 import { formatINR, parseRupeesToPaise } from '../../lib/money'
 import { toApiError } from '../../lib/errors'
 import { env, isDemoMode } from '../../lib/env'
@@ -13,6 +13,7 @@ import {
   useSaveWeeklyHours, useSessionTypes, useSetupStatus, useUpdateProfile,
 } from './hooks'
 import { ProfileDetailsSection } from './ProfileDetailsSection'
+import { NotificationsSection } from './NotificationsSection'
 import type { AvailabilityRule, PracticeProfile, SessionType } from '../../types/domain'
 
 const sections = [
@@ -20,6 +21,7 @@ const sections = [
   { id: 'details', label: 'Profile details', icon: Sparkles },
   { id: 'sessions', label: 'Session types', icon: Clock },
   { id: 'hours', label: 'Weekly hours', icon: Calendar },
+  { id: 'notifications', label: 'WhatsApp & video', icon: MessageCircle },
   { id: 'privacy', label: 'Privacy & account', icon: Shield },
 ] as const
 
@@ -58,6 +60,7 @@ export default function PracticeSettings() {
           <ProfileDetailsSection />
           <SessionTypesSection />
           <WeeklyHoursSection />
+          <NotificationsSection />
           <PrivacySection />
         </div>
       </div>

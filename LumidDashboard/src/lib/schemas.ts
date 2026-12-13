@@ -20,6 +20,44 @@ export const phoneSchema = z
   .trim()
   .regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid phone number.");
 
+/**
+ * WhatsApp number in international format (+919876543210). A 10-digit Indian
+ * mobile (with or without a leading 0 or 91) is read as +91. Mirrors
+ * private.normalize_phone() in the database.
+ */
+export function toE164(raw: string): string | null {
+  const plus = raw.replace(/[^0-9+]/g, '')
+  if (/^\+[1-9][0-9]{7,14}$/.test(plus)) return plus
+  const digits = raw.replace(/\D/g, '')
+  if (/^0?[6-9][0-9]{9}$/.test(digits)) return `+91${digits.slice(-10)}`
+  if (/^91[6-9][0-9]{9}$/.test(digits)) return `+${digits}`
+  return null
+}
+
+export const whatsappSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter your WhatsApp number.')
+  .transform((value, ctx) => {
+    const e164 = toE164(value)
+    if (!e164) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Enter a valid WhatsApp number, e.g. 98765 43210 or +44 7700 900123.' })
+      return z.NEVER
+    }
+    return e164
+  })
+
+export const notificationSettingsSchema = z.object({
+  whatsapp_number: whatsappSchema,
+  notify_whatsapp: z.boolean(),
+  meeting_link: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((v) => v === '' || /^https:\/\/\S+$/.test(v), 'Paste a link that starts with https://')
+    .transform((v) => v || null),
+})
+
 export const profileSchema = z.object({
   display_name: trimmed(120).min(2, "Enter your name."),
   title: trimmed(80).default("Psychologist"),
@@ -55,7 +93,8 @@ export const bookingRequestSchema = z.object({
   starts_at: z.string().datetime({ offset: true }),
   full_name: trimmed(120).min(2, "Enter your name."),
   email: emailSchema,
-  phone: phoneSchema.optional().or(z.literal("")),
+  // Booking confirmations, the Meet link and reminders go to this number.
+  phone: whatsappSchema,
   note: trimmed(1000).optional(),
   accept_terms: z.literal(true, { errorMap: () => ({ message: "Please accept the terms to book." }) }),
 });
@@ -75,6 +114,7 @@ export type SessionTypeInput = z.infer<typeof sessionTypeSchema>;
 export type AvailabilityRuleInput = z.infer<typeof availabilityRuleSchema>;
 export type BookingRequest = z.infer<typeof bookingRequestSchema>;
 export type FollowUpInput = z.infer<typeof followUpSchema>;
+export type NotificationSettingsInput = z.input<typeof notificationSettingsSchema>;
 
 /** Flattens zod issues into { field: message } for the error contract. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

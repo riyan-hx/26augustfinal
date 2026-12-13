@@ -1,11 +1,12 @@
-import { isDemoMode } from '../../lib/env'
+import { env, isDemoMode } from '../../lib/env'
 import { unwrap } from '../../lib/query'
 import { db } from '../../lib/supabase'
 import { ApiError } from '../../lib/errors'
 import {
-  availabilityRuleSchema, fieldErrors, profileSchema, sessionTypeSchema,
-  type AvailabilityRuleInput, type ProfileInput, type SessionTypeInput,
+  availabilityRuleSchema, fieldErrors, notificationSettingsSchema, profileSchema, sessionTypeSchema, whatsappSchema,
+  type AvailabilityRuleInput, type NotificationSettingsInput, type ProfileInput, type SessionTypeInput,
 } from '../../lib/schemas'
+import { createApiClient } from '../../lib/api'
 import type { AvailabilityRule, PracticeProfile, SessionType, SetupStatus } from '../../types/domain'
 import { demoAvailability, demoDelay, demoProfile, demoSessionTypes } from '../demo/fixtures'
 import { demoProfileDetails, profileDetailsSchema, type ProfileDetails, type ProfileDetailsInput } from './details'
@@ -172,4 +173,75 @@ export function computeSetup(profile: PracticeProfile, types: SessionType[], rul
     hasAvailability: rules.length > 0,
     published: profile.published,
   }
+}
+
+// ------------------------------------------------------------ notifications
+
+export interface NotificationSettings {
+  whatsappNumber: string
+  notifyWhatsapp: boolean
+  meetingLink: string
+  /** Google Calendar connection, for a Meet link on every session. */
+  google: { status: 'connected' | 'needs_reauth' | null; account: string | null }
+}
+
+const demoNotifications: NotificationSettings = {
+  whatsappNumber: '+919876543210', notifyWhatsapp: true, meetingLink: '',
+  google: { status: null, account: null },
+}
+
+export async function getNotificationSettings(): Promise<NotificationSettings> {
+  if (isDemoMode) return demoDelay(structuredClone(demoNotifications))
+  const row = unwrap(await db().from('psychologists').select('whatsapp_number, notify_whatsapp, meeting_link').single()) as {
+    whatsapp_number: string | null; notify_whatsapp: boolean; meeting_link: string | null
+  }
+  const google = unwrap(
+    await db().from('integrations').select('status, external_account_label').eq('provider', 'google').maybeSingle(),
+  ) as { status: string; external_account_label: string | null } | null
+  return {
+    whatsappNumber: row.whatsapp_number ?? '', notifyWhatsapp: row.notify_whatsapp, meetingLink: row.meeting_link ?? '',
+    google: {
+      status: google?.status === 'connected' || google?.status === 'needs_reauth' ? google.status : null,
+      account: google?.external_account_label ?? null,
+    },
+  }
+}
+
+export async function updateNotificationSettings(input: NotificationSettingsInput): Promise<void> {
+  const data = validate(notificationSettingsSchema, input)
+  if (isDemoMode) {
+    Object.assign(demoNotifications, { whatsappNumber: data.whatsapp_number, notifyWhatsapp: data.notify_whatsapp, meetingLink: data.meeting_link ?? '' })
+    return demoDelay(undefined)
+  }
+  const { data: auth } = await db().auth.getUser()
+  unwrap(await db().from('psychologists').update(data).eq('id', auth.user?.id ?? ''))
+}
+
+/** Saves only the WhatsApp number (setup wizard). */
+export async function saveWhatsappNumber(raw: string): Promise<string> {
+  const parsed = whatsappSchema.safeParse(raw)
+  if (!parsed.success) throw new ApiError('VALIDATION_FAILED', { fields: { whatsapp_number: parsed.error.issues[0]?.message ?? 'Enter a valid WhatsApp number.' } })
+  if (isDemoMode) { demoNotifications.whatsappNumber = parsed.data; return parsed.data }
+  const { data: auth } = await db().auth.getUser()
+  unwrap(await db().from('psychologists').update({ whatsapp_number: parsed.data }).eq('id', auth.user?.id ?? ''))
+  return parsed.data
+}
+
+/** Edge Functions called as the signed-in psychologist. */
+const authedFunctions = createApiClient({
+  baseUrl: env.functionsUrl,
+  anonKey: env.supabaseAnonKey,
+  getAccessToken: async () => (await db().auth.getSession()).data.session?.access_token ?? null,
+})
+
+/** Sends the browser to Google to allow calendar access; Google returns to Settings. */
+export async function connectGoogle(): Promise<void> {
+  if (isDemoMode) throw new ApiError('VALIDATION_FAILED', { detail: 'Connecting Google is not available in the demo.' })
+  const { url } = await authedFunctions.post<{ url: string }>('/google-oauth/start', { return_to: '/app/settings' })
+  window.location.assign(url)
+}
+
+export async function disconnectGoogle(): Promise<void> {
+  if (isDemoMode) return
+  await authedFunctions.post('/google-oauth/disconnect', {})
 }

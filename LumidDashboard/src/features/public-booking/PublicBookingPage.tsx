@@ -274,7 +274,10 @@ function BookingFlow({ profile }: { profile: PublicProfile }) {
                   </div>
                   <Field label="Full name" error={errors.full_name}><input className="field !min-h-[44px]" autoComplete="name" value={form.full_name} aria-invalid={!!errors.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></Field>
                   <Field label="Email" error={errors.email}><input className="field !min-h-[44px]" type="email" autoComplete="email" value={form.email} aria-invalid={!!errors.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-                  <Field label="Phone (optional)" error={errors.phone}><input className="field !min-h-[44px]" type="tel" autoComplete="tel" value={form.phone} aria-invalid={!!errors.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+                  <Field label="WhatsApp number" error={errors.phone}>
+                    <input className="field !min-h-[44px]" type="tel" autoComplete="tel" inputMode="tel" placeholder="98765 43210" value={form.phone} aria-invalid={!!errors.phone} aria-describedby="wa-hint" onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                    {!errors.phone && <p id="wa-hint" className="text-[11px] text-[var(--stone)] mt-1">Your confirmation, video link and reminders come here on WhatsApp. Reply STOP anytime.</p>}
+                  </Field>
                   <Field label="Anything you’d like them to know (optional)" error={errors.note}><textarea className="field" rows={3} maxLength={1000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
                   <label className="flex items-start gap-2.5 text-[12px] text-[var(--slate)]">
                     <input type="checkbox" className="mt-0.5 w-4 h-4 accent-[#4FA82E]" checked={form.accept_terms} onChange={(e) => setForm({ ...form, accept_terms: e.target.checked })} />

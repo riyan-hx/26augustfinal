@@ -13,11 +13,13 @@ interface Props {
   slug: string
   savedSlug: string | null
   onSlug: (v: string) => void
+  whatsapp: string
+  onWhatsapp: (v: string) => void
   errors: Record<string, string>
 }
 
 /** Step 1: who you are and your link. Only the essentials show; city and bio wait behind "Add more". */
-export function StepProfile({ about, onAbout, slug, savedSlug, onSlug, errors }: Props) {
+export function StepProfile({ about, onAbout, slug, savedSlug, onSlug, whatsapp, onWhatsapp, errors }: Props) {
   const set = <K extends keyof AboutDraft>(k: K, v: AboutDraft[K]) => onAbout({ ...about, [k]: v })
   const [more, setMore] = useState(Boolean(about.city || about.bio))
   const [newLang, setNewLang] = useState('')
@@ -43,6 +45,16 @@ export function StepProfile({ about, onAbout, slug, savedSlug, onSlug, errors }:
           placeholder="e.g. Dr. Anjali Menon" onChange={(e) => set('displayName', e.target.value)}
           aria-invalid={errors.display_name ? true : undefined} aria-describedby={errors.display_name ? 'ob-name-err' : undefined} />
         <FieldError id="ob-name-err">{errors.display_name}</FieldError>
+      </div>
+
+      <div>
+        <label htmlFor="ob-whatsapp" className="field-label">Your WhatsApp number</label>
+        <input id="ob-whatsapp" className="field" type="tel" inputMode="tel" autoComplete="tel" value={whatsapp} maxLength={24}
+          placeholder="98765 43210" onChange={(e) => onWhatsapp(e.target.value)}
+          aria-invalid={errors.whatsapp_number ? true : undefined} aria-describedby={errors.whatsapp_number ? 'ob-wa-err' : 'ob-wa-hint'} />
+        {errors.whatsapp_number
+          ? <FieldError id="ob-wa-err">{errors.whatsapp_number}</FieldError>
+          : <p id="ob-wa-hint" className="text-[12px] text-[var(--ob-muted)] mt-1.5">New bookings and reminders reach you here. Patients never see it.</p>}
       </div>
 
       <fieldset>

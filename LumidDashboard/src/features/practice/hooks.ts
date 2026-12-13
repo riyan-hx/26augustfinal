@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   acceptTerms, archiveSessionType, computeSetup, getProfile, listAvailability, listSessionTypes,
   saveSessionType, saveWeeklyHours, setPublished, updateProfile, getProfileDetails, updateProfileDetails,
+  getNotificationSettings, updateNotificationSettings, saveWhatsappNumber, disconnectGoogle,
 } from './api'
 import type { PracticeProfile } from '../../types/domain'
 
@@ -10,6 +11,7 @@ export const practiceKeys = {
   sessionTypes: ['practice', 'session-types'] as const,
   availability: ['practice', 'availability'] as const,
   details: ['practice', 'details'] as const,
+  notifications: ['practice', 'notifications'] as const,
 }
 
 export const useProfile = () => useQuery({ queryKey: practiceKeys.profile, queryFn: getProfile })
@@ -56,3 +58,8 @@ export function useAcceptTerms() {
   })
 }
 export const useSaveProfileDetails = () => useSaver(updateProfileDetails, practiceKeys.details)
+
+export const useNotificationSettings = () => useQuery({ queryKey: practiceKeys.notifications, queryFn: getNotificationSettings })
+export const useSaveNotificationSettings = () => useSaver(updateNotificationSettings, practiceKeys.notifications)
+export const useSaveWhatsappNumber = () => useSaver(saveWhatsappNumber, practiceKeys.notifications)
+export const useDisconnectGoogle = () => useSaver(disconnectGoogle, practiceKeys.notifications)

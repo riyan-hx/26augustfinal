@@ -8,7 +8,7 @@ import { bookingUrl, bookingUrlLabel } from '../../lib/links'
 import type { AvailabilityRule, PracticeProfile, SessionType, SetupStatus } from '../../types/domain'
 import {
   useAcceptTerms, usePublish, useSaveSessionType, useSaveWeeklyHours, useSessionTypes, useSetupStatus, useUpdateProfile,
-  useAvailability, useProfile,
+  useAvailability, useProfile, useNotificationSettings, useSaveWhatsappNumber,
 } from '../practice/hooks'
 import {
   AGREEMENTS, STEPS, STEP_LABELS, TERMS_VERSION, aboutFromProfile, allAgreed, checkSlug, dayError, initialMaxReached, profileInput, resumeStep, sessionInput,
@@ -29,13 +29,14 @@ export default function SetupWizard() {
   const setup = useSetupStatus()
   const types = useSessionTypes()
   const rules = useAvailability()
+  const notifications = useNotificationSettings()
 
   // Only block the screen when there's nothing to show yet: a failed background
   // refetch must never throw away what they've typed.
   if (setup.error && !setup.status) {
     return <Frame><div className="ob-card max-w-[560px] mx-auto mt-10"><ErrorState error={setup.error} onRetry={() => void setup.refetch()} /></div></Frame>
   }
-  if (!setup.status || !setup.profile || !types.data || !rules.data) {
+  if (!setup.status || !setup.profile || !types.data || !rules.data || (!notifications.data && !notifications.error)) {
     return (
       <Frame>
         <div className="max-w-[620px] mx-auto pt-4 space-y-4" role="status" aria-label="Loading your practice">
@@ -45,7 +46,7 @@ export default function SetupWizard() {
       </Frame>
     )
   }
-  return <Wizard profile={setup.profile} types={types.data} rules={rules.data} status={setup.status} />
+  return <Wizard profile={setup.profile} types={types.data} rules={rules.data} status={setup.status} savedWhatsapp={notifications.data?.whatsappNumber ?? ''} />
 }
 
 type FlowStep = Exclude<StepId, 'welcome'>
@@ -59,7 +60,7 @@ const STEP_META: Record<FlowStep, { tone: string; icon: ReactNode; blurb: string
   agreement: { tone: 'violet', icon: <ShieldCheck size={18} />, blurb: 'A quick confirmation, then you’re live' },
 }
 
-function Wizard({ profile, types, rules, status }: { profile: PracticeProfile; types: SessionType[]; rules: AvailabilityRule[]; status: SetupStatus }) {
+function Wizard({ profile, types, rules, status, savedWhatsapp }: { profile: PracticeProfile; types: SessionType[]; rules: AvailabilityRule[]; status: SetupStatus; savedWhatsapp: string }) {
   const [params, setParams] = useSearchParams()
   const [initial] = useState(() => resumeStep(status))
   const [maxReached, setMaxReached] = useState(() => initialMaxReached(status))
@@ -79,6 +80,7 @@ function Wizard({ profile, types, rules, status }: { profile: PracticeProfile; t
   const [about, setAbout] = useState<AboutDraft>(() => aboutFromProfile(profile))
   const [slug, setSlug] = useState(profile.slug ?? '')
   const [slugTouched, setSlugTouched] = useState(Boolean(profile.slug))
+  const [whatsapp, setWhatsapp] = useState(savedWhatsapp)
   const [sessions, setSessions] = useState<SessionDraft[]>(() => sessionsFromServer(types))
   const [week, setWeek] = useState<Week>(() => weekFromRules(rules))
   const [published, setPublished] = useState(profile.published)
@@ -102,6 +104,7 @@ function Wizard({ profile, types, rules, status }: { profile: PracticeProfile; t
   const saveWeeklyHours = useSaveWeeklyHours()
   const publish = usePublish()
   const acceptTerms = useAcceptTerms()
+  const saveWhatsapp = useSaveWhatsappNumber()
   const sessionTypesQuery = useSessionTypes()
 
   // Until they pick a link themselves, suggest one from their name.
@@ -139,8 +142,10 @@ function Wizard({ profile, types, rules, status }: { profile: PracticeProfile; t
         const e = validateAbout(about)
         const r = checkSlug(effectiveSlug)
         if (!r.ok) e.slug = r.message
+        if (!whatsapp.trim()) e.whatsapp_number = 'Add your WhatsApp number so you hear about new bookings.'
         if (Object.keys(e).length) { setErrors(e); return false }
         await updateProfile.mutateAsync(profileInput(about, r.ok ? r.slug : undefined))
+        setWhatsapp(await saveWhatsapp.mutateAsync(whatsapp))
         if (r.ok) { setSlug(r.slug); setSlugTouched(true) }
         return 'saved'
       }
@@ -222,7 +227,8 @@ function Wizard({ profile, types, rules, status }: { profile: PracticeProfile; t
           {step === 'profile' && (
             <div className="ob-card p-5 sm:p-7">
               <StepProfile about={about} onAbout={(v) => { setAbout(v); setErrors({}) }} slug={effectiveSlug} savedSlug={profile.slug}
-                onSlug={(v) => { setSlug(v); setSlugTouched(true); setErrors({}) }} errors={errors} />
+                onSlug={(v) => { setSlug(v); setSlugTouched(true); setErrors({}) }}
+                whatsapp={whatsapp} onWhatsapp={(v) => { setWhatsapp(v); setErrors({}) }} errors={errors} />
             </div>
           )}
           {step === 'sessions' && <StepSessions value={sessions} onChange={(v) => { setSessions(v); setFormError(undefined) }} showErrors={showSessionErrors} formError={formError} />}
@@ -255,7 +261,7 @@ function Wizard({ profile, types, rules, status }: { profile: PracticeProfile; t
 
 /** Error fields each step shows next to their input. */
 const INLINE_FIELDS: Record<StepId, string[]> = {
-  welcome: [], profile: ['display_name', 'languages', 'slug'], sessions: [], hours: [], agreement: [],
+  welcome: [], profile: ['display_name', 'languages', 'slug', 'whatsapp_number'], sessions: [], hours: [], agreement: [],
 }
 
 const HEADERS: Record<StepId, (firstName: string, published: boolean) => { eyebrow: string; title: string; lead: ReactNode }> = {
