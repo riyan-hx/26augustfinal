@@ -1,4 +1,3 @@
-import { Navigate, useLocation } from 'react-router-dom'
 import { formatINR, sumPaise } from '../../lib/money'
 import { localDayBounds } from '../../lib/dates'
 import { useNow } from '../../lib/useNow'
@@ -16,7 +15,6 @@ import type { BookingSummary } from '../../types/domain'
 import { KpiRow, WeekStrip } from './Insights'
 import { Waitlist } from './Waitlist'
 import { SetupCard } from './SetupCard'
-import { isBrandNew, setupSkipped } from './setup'
 import { DAY, dayLabel, firstName, fmt, isPaid } from './utils'
 
 function greeting(now: number): string {
@@ -37,13 +35,9 @@ export default function LiveOverview() {
   const recent = useBookings({ from: new Date(start.getTime() - 14 * DAY), to: new Date(start.getTime() + 7 * DAY) })
   const followUps = useFollowUps()
   const patientsQ = usePatients()
-  const location = useLocation()
-  const skipped = (location.state as { skipSetup?: boolean } | null)?.skipSetup === true || setupSkipped()
 
+  // Unfinished setup never reaches this screen: RequireSetup sends it to /app/setup.
   if (setup.isLoading) return <OverviewSkeleton />
-  // A brand-new practice goes straight to the guided setup (unless they chose to skip it).
-  // (A name alone, filled in from Google at sign-up, still counts as brand-new.)
-  if (!skipped && setup.status && isBrandNew(setup.status)) return <Navigate to="/app/setup" replace />
 
   const doctor = setup.profile ? firstName(setup.profile.displayName) : undefined
   const practice = setup.profile?.displayName ?? 'Your psychologist'
