@@ -16,7 +16,7 @@ import {
   type SessionDraft, type StepId, type Week,
 } from './model'
 import { useAuth } from '../auth/AuthProvider'
-import { isSetupComplete } from './gate'
+import { needsSetup } from './gate'
 import { StepAgreement } from './StepAgreement'
 import { StepHours } from './StepHours'
 import { StepProfile } from './StepProfile'
@@ -369,8 +369,8 @@ function Frame({ children, step, maxReached = 0, onStep, isDone, savedFlash, fin
   const [peek, setPeek] = useState(false)
   const auth = useAuth()
   const { data: profile } = useProfile()
-  // Setup is required: the dashboard opens once it's finished. Until then the only way out is signing out.
-  const canLeave = !!profile && isSetupComplete(profile)
+  // A brand-new account must start setup; once it has begun, the dashboard is always reachable.
+  const canLeave = !!profile && !needsSetup(profile)
   const canPeek = !!about && !!sessions && (step === 'profile' || step === 'sessions')
   useEffect(() => {
     if (!peek) return

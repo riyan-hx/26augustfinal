@@ -1,9 +1,10 @@
 import type { PracticeProfile } from '../../types/domain'
 
 /**
- * Setup is finished once the practice has gone live, or has confirmed the
- * terms in the final setup step (so a practice that later pauses its page
- * from Settings keeps its dashboard).
+ * Only a brand-new account goes through setup before the dashboard: right
+ * after signing up there is no booking link yet, nothing published and no
+ * terms confirmed. From then on, signing in opens the dashboard directly,
+ * and anything unfinished is offered there through "Finish setup".
  */
-export const isSetupComplete = (p: Pick<PracticeProfile, 'published' | 'termsAcceptedAt'>): boolean =>
-  p.published || p.termsAcceptedAt !== null
+export const needsSetup = (p: Pick<PracticeProfile, 'published' | 'termsAcceptedAt' | 'slug'>): boolean =>
+  !p.published && p.termsAcceptedAt === null && !p.slug

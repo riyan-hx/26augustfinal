@@ -3,18 +3,18 @@ import { Navigate } from 'react-router-dom'
 import { ErrorState } from '../../components/ui/StateViews'
 import { LumidLogo } from '../../components/LumidLogo'
 import { useProfile } from '../practice/hooks'
-import { isSetupComplete } from './gate'
+import { needsSetup } from './gate'
 
 /**
- * The dashboard opens only once setup is finished. Until then every /app
- * screen sends the practitioner to the guided setup, so nobody ends up with
- * a booking link that patients can't open.
+ * A brand-new account (just signed up, nothing set up yet) is sent to the
+ * guided setup before it can use the dashboard. Returning sign-ins go
+ * straight to the dashboard.
  */
 export function RequireSetup({ children }: { children: ReactNode }) {
   const profile = useProfile()
 
   if (profile.data) {
-    return isSetupComplete(profile.data) ? <>{children}</> : <Navigate to="/app/setup" replace />
+    return needsSetup(profile.data) ? <Navigate to="/app/setup" replace /> : <>{children}</>
   }
   if (profile.error) {
     return (

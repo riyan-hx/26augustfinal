@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { isSetupComplete } from '../gate'
+import { needsSetup } from '../gate'
 
 describe('setup gate', () => {
-  it('keeps a new practice in setup until it goes live', () => {
-    expect(isSetupComplete({ published: false, termsAcceptedAt: null })).toBe(false)
+  it('sends a just-signed-up account to setup', () => {
+    expect(needsSetup({ published: false, termsAcceptedAt: null, slug: null })).toBe(true)
   })
-  it('opens the dashboard once published', () => {
-    expect(isSetupComplete({ published: true, termsAcceptedAt: null })).toBe(true)
+  it('lets a returning account with setup started open the dashboard', () => {
+    expect(needsSetup({ published: false, termsAcceptedAt: null, slug: 'dr-asha' })).toBe(false)
   })
-  it('keeps the dashboard open after a finished practice pauses its page', () => {
-    expect(isSetupComplete({ published: false, termsAcceptedAt: new Date() })).toBe(true)
+  it('lets a published practice open the dashboard', () => {
+    expect(needsSetup({ published: true, termsAcceptedAt: new Date(), slug: 'dr-asha' })).toBe(false)
+  })
+  it('keeps the dashboard open after a practice pauses its page', () => {
+    expect(needsSetup({ published: false, termsAcceptedAt: new Date(), slug: 'dr-asha' })).toBe(false)
   })
 })
