@@ -7,7 +7,10 @@
 # the repo. Leave a prompt empty to keep the value already stored in Supabase.
 # Background: docs/WHATSAPP_MEET_SETUP.md
 
-$ErrorActionPreference = 'Stop'
+# 'Continue', not 'Stop': Windows PowerShell 5.1 turns any stderr line from a
+# native tool (npx/supabase progress, "not logged in") into a fatal error.
+# Each native step checks $LASTEXITCODE instead.
+$ErrorActionPreference = 'Continue'
 $ProjectRef = 'jcyosmpshdbuwpukonrn'
 $FunctionsUrl = "https://$ProjectRef.supabase.co/functions/v1"
 
