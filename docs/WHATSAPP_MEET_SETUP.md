@@ -10,6 +10,12 @@ patient receives Google's calendar invite by email.
 Never paste tokens or secrets into chat, tickets or code. They go only into
 Supabase secrets (step 4) and Vault (step 6).
 
+**Shortcut for steps 4–7:** once the Meta and Google parts (steps 1–2) are done,
+run `powershell -ExecutionPolicy Bypass -File scripts\setup-notifications.ps1`
+from the repository root. It asks for the keys (hidden), saves them as Supabase
+secrets, deploys the three functions, puts the worker SQL on your clipboard and
+checks that `notify` answers.
+
 ## How it works
 
 ```

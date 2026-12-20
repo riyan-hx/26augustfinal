@@ -2,6 +2,7 @@
 // with a Google Meet link, the patient invited (Google emails them the invite).
 
 import { requireEnv } from "./http.ts";
+import { runtimeSecret } from "./supabase.ts";
 import type { BookingContext } from "./whatsapp.ts";
 
 export const GOOGLE_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/calendar.events"];
@@ -91,7 +92,7 @@ const enc = new TextEncoder();
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 async function hmac(data: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", enc.encode(requireEnv("GOOGLE_STATE_SECRET")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey("raw", enc.encode(await runtimeSecret("GOOGLE_STATE_SECRET", "google_state_secret")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(data))));
 }
 

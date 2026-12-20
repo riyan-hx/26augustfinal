@@ -12,7 +12,7 @@ import { rpc, service } from "../_shared/supabase.ts";
 import { GOOGLE_SCOPES, readState, signState } from "../_shared/google.ts";
 
 const redirectUri = () => `${requireEnv("SUPABASE_URL")}/functions/v1/google-oauth/callback`;
-const appUrl = () => requireEnv("APP_URL").replace(/\/+$/, "");
+const appUrl = () => (Deno.env.get("APP_URL") || "https://app.lumidai.in").replace(/\/+$/, "");
 
 async function caller(ctx: Ctx): Promise<string> {
   const jwt = (ctx.req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
