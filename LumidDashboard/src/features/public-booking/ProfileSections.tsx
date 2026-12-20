@@ -8,6 +8,8 @@ import { photoSrc } from '../../lib/photos'
 import { formatINR } from '../../lib/money'
 import type { PublicProfile } from './api'
 import { TINTS, firstName, type Tint } from './theme'
+import glowUrl from '../../assets/profile/aurora-glow.svg'
+import wordmarkUrl from '../../assets/profile/lumid-wordmark.svg'
 
 const ORDER: Tint[] = ['green', 'sky', 'amber', 'lilac', 'rose', 'teal']
 
@@ -32,6 +34,23 @@ export function Tinted({ tint, children, className = '' }: { tint: Tint; childre
 
 /* ───────────────────────────── Hero ───────────────────────────── */
 
+/** Frosted, fluted green cover with the Lumid wordmark (Figma: profile header, node 9:6655). */
+function ProfileCover() {
+  return (
+    <div aria-hidden className="relative h-[112px] sm:h-[132px] lg:h-[144px] overflow-hidden bg-[#EEF4EC]">
+      {/* Glow — native SVG size, positioned exactly as in the design. */}
+      <img src={glowUrl} alt="" width={1980} height={1569.26} className="absolute max-w-none pointer-events-none select-none" style={{ left: -198, top: -735 }} />
+      {/* Glass flutes: 34px reeds, each lit from the left edge. */}
+      <span className="absolute inset-0 backdrop-blur-[9px]" style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0px, rgba(255,255,255,0) 10.2px, rgba(255,255,255,0.35) 26.5px, rgba(255,255,255,0.22) 34px)' }} />
+      <span className="absolute inset-0" style={{ backgroundImage: 'linear-gradient(180deg, rgba(238,244,236,0) 50%, rgba(238,244,236,0.6) 100%)' }} />
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-7 lg:right-[25px] lg:top-[39px] flex flex-col items-end gap-1 sm:gap-1.5 lg:gap-2">
+        <img src={wordmarkUrl} alt="" width={246} height={37} className="w-[112px] sm:w-[170px] lg:w-[246px] h-auto" />
+        <span className="font-medium text-[#727272] text-[12px] leading-[1.25] sm:text-[17px] lg:text-[24px] lg:leading-[30.65px] tracking-[-0.01em]">Your Psychologist Partner</span>
+      </div>
+    </div>
+  )
+}
+
 export function ProfileHero({ profile, onBook }: { profile: PublicProfile; onBook: () => void }) {
   const from = Math.min(...profile.sessionTypes.map((s) => s.pricePaise))
   const facts = ([
@@ -42,43 +61,41 @@ export function ProfileHero({ profile, onBook }: { profile: PublicProfile; onBoo
   ] as ({ tint: Tint; icon: ReactNode; label: string; sub: string } | null)[]).filter((f) => !!f)
 
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-[var(--hairline)] bg-white" aria-label="About this psychologist">
-      <div aria-hidden className="h-[132px] sm:h-[156px] relative" style={{ background: 'linear-gradient(118deg, #DCF1CC 0%, #EAF6E1 30%, #E6F0FA 66%, #EFEAFB 100%)' }}>
-        <span className="absolute -top-16 -right-10 w-64 h-64 rounded-full blur-2xl opacity-70" style={{ background: 'radial-gradient(circle, #C6EAAE 0%, transparent 70%)' }} />
-        <span className="absolute -bottom-20 left-1/3 w-72 h-72 rounded-full blur-2xl opacity-60" style={{ background: 'radial-gradient(circle, #D6E6F7 0%, transparent 70%)' }} />
-        <svg className="absolute inset-0 w-full h-full opacity-[0.18]" preserveAspectRatio="none" viewBox="0 0 600 160"><path d="M0 120 C 120 70, 220 150, 340 100 S 520 40, 600 80" fill="none" stroke="#2F6B1F" strokeWidth="1.2" /><path d="M0 140 C 140 100, 260 170, 380 120 S 540 70, 600 104" fill="none" stroke="#24537A" strokeWidth="1" /></svg>
-      </div>
+    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-[var(--hairline)] bg-white" aria-label="About this psychologist">
+      <ProfileCover />
 
-      <div className="px-5 sm:px-8 pb-6 sm:pb-8">
-        <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-14 sm:-mt-16">
-          <span className="relative w-fit rounded-full p-1.5 bg-white shadow-[0_8px_24px_rgba(36,46,33,0.12)]">
-            <Avatar name={profile.displayName} src={photoSrc(profile.photoPath)} size={112} />
-            <span className="absolute bottom-2 right-2 w-5 h-5 rounded-full bg-[var(--color-lime)] ring-[3px] ring-white" title="Taking new clients" />
-          </span>
-          <div className="flex-1 min-w-0 sm:pb-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold rounded-full px-2.5 py-1 mb-2" style={{ background: '#EAF6E1', color: '#2F6B1F' }}>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4FA82E]" /> Accepting new clients
+      <div className="px-4 pb-5 sm:px-6 sm:pb-6 lg:px-8 lg:pb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-1 min-w-0">
+            {/* Avatar overlaps the cover: 52px on desktop, scaled down on smaller screens. */}
+            <span className="relative shrink-0 w-fit rounded-full p-[5px] sm:p-1.5 bg-white shadow-[0_8px_12px_rgba(36,46,33,0.12)] -mt-[46px] sm:-mt-[52px]">
+              <span className="block w-[84px] h-[84px] sm:w-[100px] sm:h-[100px] lg:w-[112px] lg:h-[112px] [&>*]:!w-full [&>*]:!h-full">
+                <Avatar name={profile.displayName} src={photoSrc(profile.photoPath)} size={112} />
+              </span>
+              <span className="absolute bottom-[3px] right-[3px] sm:bottom-1 sm:right-1 lg:bottom-2 lg:right-2 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[var(--color-lime)] ring-[3px] ring-white" title="Taking new clients" />
             </span>
-            <h1 className="text-[26px] sm:text-[32px] leading-[1.1] font-semibold tracking-[-0.03em]">{profile.displayName}</h1>
-            <p className="text-[14px] text-[var(--slate)] mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="inline-flex items-center gap-1.5"><UserRound size={14} className="text-[var(--stone)]" />{profile.title || 'Psychologist'}</span>
-              {profile.city && <span className="inline-flex items-center gap-1.5"><MapPin size={14} className="text-[var(--stone)]" />{profile.city}</span>}
-              {profile.registration && <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} className="text-[var(--stone)]" />{profile.registration}</span>}
-            </p>
+            <div className="min-w-0 sm:pb-1">
+              <h1 className="text-[24px] leading-[1.15] sm:text-[28px] lg:text-[32px] lg:leading-[35.2px] font-semibold tracking-[-0.02em] text-[var(--ink)] break-words">{profile.displayName}</h1>
+              <p className="pt-1.5 text-[13px] sm:text-[14px] leading-[21px] text-[var(--slate)] flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <span className="inline-flex items-center gap-1.5"><UserRound size={14} className="text-[var(--stone)] shrink-0" />{profile.title || 'Psychologist'}</span>
+                {profile.city && <span className="inline-flex items-center gap-1.5"><MapPin size={14} className="text-[var(--stone)] shrink-0" />{profile.city}</span>}
+                {profile.registration && <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} className="text-[var(--stone)] shrink-0" />{profile.registration}</span>}
+              </p>
+            </div>
           </div>
-          <div className="flex gap-2 sm:pb-1">
-            <button type="button" className="btn-primary !min-h-[42px] !px-5 !text-[14px]" onClick={onBook}><CalendarDays size={16} /> Book a session</button>
+          <div className="flex gap-2 lg:pb-1 shrink-0">
+            <button type="button" className="btn-primary !min-h-[42px] !px-5 !text-[14px] flex-1 sm:flex-none" onClick={onBook}><CalendarDays size={16} /> Book a session</button>
             <ShareButton name={profile.displayName} />
           </div>
         </div>
 
-        <ul className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <ul className="mt-5 lg:mt-6 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
           {facts.map((f) => (
-            <li key={f.sub} className="flex items-center gap-3 rounded-2xl border border-[var(--hairline)] bg-white px-3.5 py-3">
-              <Tinted tint={f.tint} className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0">{f.icon}</Tinted>
+            <li key={f.sub} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-2xl border border-[var(--hairline)] bg-white p-3 sm:px-3.5 sm:py-3 min-w-0">
+              <Tinted tint={f.tint} className="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] sm:rounded-xl inline-flex items-center justify-center shrink-0">{f.icon}</Tinted>
               <span className="min-w-0">
-                <span className="block text-[13px] font-semibold leading-snug">{f.label}</span>
-                <span className="block text-[11px] text-[var(--stone)]">{f.sub}</span>
+                <span className="text-[13px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)] line-clamp-2 break-words">{f.label}</span>
+                <span className="block text-[11px] leading-[16.5px] text-[var(--stone)]">{f.sub}</span>
               </span>
             </li>
           ))}
@@ -98,7 +115,7 @@ function ShareButton({ name }: { name: string }) {
     } catch { /* dismissed */ }
   }
   return (
-    <button type="button" className="btn-secondary !min-h-[42px] !px-4 !text-[14px]" onClick={() => void share()} aria-live="polite">
+    <button type="button" className="btn-secondary !bg-white !min-h-[42px] !px-4 !text-[14px]" onClick={() => void share()} aria-live="polite">
       <Share size={16} /> {copied ? 'Link copied' : 'Share'}
     </button>
   )
