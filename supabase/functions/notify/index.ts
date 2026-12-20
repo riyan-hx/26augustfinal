@@ -7,9 +7,9 @@
 // 3. Sends queued WhatsApp messages. A confirmation waits (up to 10 minutes)
 //    for its calendar job so it can carry the Meet link.
 
-import { apiError, log, ok, requireEnv, serve, type Ctx } from "../_shared/http.ts";
+import { apiError, log, ok, serve, type Ctx } from "../_shared/http.ts";
 import { timingSafeEqual } from "../_shared/razorpay.ts";
-import { rpc, service } from "../_shared/supabase.ts";
+import { rpc, runtimeSecret, service } from "../_shared/supabase.ts";
 import { accessTokenFrom, deleteEvent, GoogleError, upsertEvent } from "../_shared/google.ts";
 import { buildTemplate, sendTemplate, WhatsAppError, type Audience, type BookingContext, type MessageKind } from "../_shared/whatsapp.ts";
 
@@ -29,7 +29,7 @@ const WAIT_FOR_MEET_MS = 10 * 60_000;
 
 serve(async (ctx) => {
   if (ctx.req.method !== "POST") throw apiError("NOT_FOUND");
-  if (!timingSafeEqual(ctx.req.headers.get("x-cron-secret") ?? "", requireEnv("NOTIFY_CRON_SECRET"))) {
+  if (!timingSafeEqual(ctx.req.headers.get("x-cron-secret") ?? "", await runtimeSecret("NOTIFY_CRON_SECRET", "notify_cron_secret"))) {
     throw apiError("UNAUTHENTICATED");
   }
   const reminders = await rpc<number>("queue_due_reminders", {});
